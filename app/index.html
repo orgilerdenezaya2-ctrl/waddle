@@ -430,7 +430,7 @@ async function pushOn(){
 let pushL=false;
 function pushListen(){
  if(pushL||!window.firebase||!firebase.messaging)return;
- firebase.messaging.isSupported().then(ok=>{if(!ok||Notification.permission!=='granted')return;pushL=true;firebase.messaging().onMessage(m=>toast((m.notification&&m.notification.body)||(m.data&&m.data.body)||'Reminder','worried',8000))}).catch(()=>{});
+ firebase.messaging.isSupported().then(ok=>{if(!ok||Notification.permission!=='granted')return;pushL=true;firebase.messaging().onMessage(async m=>{const t=(m.notification&&m.notification.title)||(m.data&&m.data.title)||'Waddle',b=(m.notification&&m.notification.body)||(m.data&&m.data.body)||'Reminder';toast(b,'worried',8000);try{const r=(await S.swP)||await navigator.serviceWorker.ready;r.showNotification(t,{body:b,icon:'icon-192.png',tag:'waddle'})}catch(e){}})}).catch(()=>{});
 }
 function pushState(){
  if(!('Notification' in window))return isIOS&&!standalone?'ios':'none';
