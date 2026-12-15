@@ -425,7 +425,7 @@ async function pushOn(){
   await S.fb.fs.collection('users').doc(S.user.uid).collection('tokens').doc(tok).set({createdAt:Date.now(),ua:navigator.userAgent.slice(0,160)});
   try{localStorage.setItem('waddle-push',tok)}catch(e){}
   pushListen();toast('Reminders are on!','happy');render(true);
- }catch(e){toast('Couldn’t turn on reminders. Check setup step 5, then try again.','worried',7000)}
+ }catch(e){toast('Couldn’t turn on reminders ('+String(e&&(e.code||e.message)||'unknown').slice(0,80)+'). Reload Waddle and try once more.','worried',9000)}
 }
 let pushL=false;
 function pushListen(){
@@ -808,7 +808,7 @@ function vPrefs(){
  <section class="card rise" style="--i:2"><h3>Mode</h3><div class="chips" style="margin-top:10px"><button class="chip ${mode()==='dark'?'on':''}" data-act="mode" data-k="dark">Dark</button><button class="chip ${mode()==='light'?'on':''}" data-act="mode" data-k="light">Light</button></div></section>
  <section class="card rise" style="--i:3"><h3>Reminders</h3><p style="margin-top:6px">From 9:30 PM to 1 AM, every 30 minutes, Pip checks which projects aren’t done yet and asks “Did you do the thing?”</p>
   <p style="margin-top:6px">Repeatable projects get a reminder at each slot from 1 PM to 9 PM, and again every 30 minutes if you miss one.</p>
-  ${window.WADDLE_FB?(()=>{const ps=pushState();return ps==='on'?`<p class="note" style="margin-top:10px">${I('check',16)} Push reminders are on for this device.</p><button class="btn ghost sm" style="margin-top:10px" data-act="push">Turn on again</button>`
+  ${window.WADDLE_FB?(()=>{const ps=pushState();return ps==='on'?`<p class="note" style="margin-top:10px">${I('check',16)} Push reminders are on for this device.</p>`
    :ps==='ios'?`<p class="note" style="margin-top:10px">On iPhone: tap the Share button in Safari, choose <b>Add to Home Screen</b>, then open Waddle from your Home Screen and come back here.</p>`
    :ps==='blocked'?`<p class="note" style="margin-top:10px">Notifications are blocked. Allow them for Waddle in your phone or browser settings, then tap below.</p><button class="btn sm" style="margin-top:10px" data-act="push">Try again</button>`
    :ps==='none'?`<p class="note" style="margin-top:10px">This browser can’t show push notifications.</p>`
