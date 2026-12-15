@@ -189,7 +189,7 @@ details.sess[open]{padding-bottom:12px}
   <header class="top">
    <a class="brand" href="#today" id="brand">Waddle</a>
    <span class="sync" id="sync"><i></i><span>Connecting</span></span>
-   <a class="btn ghost icon" href="#prefs" aria-label="Look and settings"><svg class="i" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r="1.5"/><circle cx="17.5" cy="10.5" r="1.5"/><circle cx="8.5" cy="7.5" r="1.5"/><circle cx="6.5" cy="12.5" r="1.5"/><path d="M12 22a10 10 0 1 1 10-10c0 2.5-2 3.5-4 3.5h-2a2 2 0 0 0-1 3.7c.6.5.5 2.8-3 2.8z"/></svg></a>
+   <a class="btn ghost sm" href="#prefs" aria-label="Settings"><svg class="i" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r="1.5"/><circle cx="17.5" cy="10.5" r="1.5"/><circle cx="8.5" cy="7.5" r="1.5"/><circle cx="6.5" cy="12.5" r="1.5"/><path d="M12 22a10 10 0 1 1 10-10c0 2.5-2 3.5-4 3.5h-2a2 2 0 0 0-1 3.7c.6.5.5 2.8-3 2.8z"/></svg>Settings</a>
   </header>
   <main id="main"><p class="mut" style="padding:40px 0">Loading your projects…</p></main>
  </div>
@@ -575,7 +575,9 @@ function repBtns(p,td){
 
 /* ---------- views ---------- */
 function vEmpty(){
- return `<div class="empty rise">${peng(150,'wave')}<h1>Hi, I’m Pip.</h1><p class="mut" style="max-width:40ch">I keep you accountable for one project at a time, from start to deadline. No forever habits. Add your first project to begin.</p><button class="btn" data-act="newproj">${I('plus')}New project</button></div>`;
+ return `<div class="empty rise">${peng(150,'wave')}<h1>Hi, I’m Pip.</h1><p class="mut" style="max-width:40ch">I keep you accountable for one project at a time, from start to deadline. No forever habits. Add your first project to begin.</p><button class="btn" data-act="newproj">${I('plus')}New project</button></div>
+ ${window.WADDLE_FB&&S.user?`<section class="card" style="max-width:560px;margin:0 auto"><h3>Coming from the website?</h3><p class="mut sm" style="margin-top:4px">Open Waddle on Claude, tap <b>Settings</b> at the top right, then <b>Copy my data</b>. Paste it here.</p><textarea id="imp" rows="3" style="margin-top:10px" placeholder="Paste your data here" aria-label="Data to import"></textarea><button class="btn sm" style="margin-top:10px" data-act="import">Import</button>
+ <p class="mut sm" style="margin-top:16px">Signed in as ${esc(S.user.email)}. <button class="sm" style="text-decoration:underline;min-height:44px" data-act="signout">Sign out</button></p></section>`:''}`;
 }
 function vToday(){
  const td=today(),ps=projects();
@@ -793,7 +795,7 @@ function vReview(){
 
 function vPrefs(){
  const st=settings();
- return `<div class="rise" style="margin-top:8px"><h1>Look and settings</h1></div>
+ return `<div class="rise" style="margin-top:8px"><h1>Settings</h1></div>
  <section class="card rise" style="--i:1"><h3>App palette</h3><p class="mut sm" style="margin-top:2px">Each project can also have its own palette.</p>
   <div class="sw" style="margin-top:12px">${PK.map(k=>{const c=PAL[k][mode()];return `<button data-act="pal" data-k="${k}" class="${st.palette===k?'on':''}" aria-pressed="${st.palette===k}"><span class="dots"><i style="background:${c.bg}"></i><i style="background:${c.pri}"></i><i style="background:${c.acc}"></i></span>${PAL[k].name}<span class="hint" style="font-weight:400">${PAL[k].sub}</span></button>`}).join('')}</div></section>
  <section class="card rise" style="--i:2"><h3>Mode</h3><div class="chips" style="margin-top:10px"><button class="chip ${mode()==='dark'?'on':''}" data-act="mode" data-k="dark">Dark</button><button class="chip ${mode()==='light'?'on':''}" data-act="mode" data-k="light">Light</button></div></section>
