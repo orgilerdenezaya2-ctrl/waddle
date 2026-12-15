@@ -8,5 +8,5 @@ self.WADDLE_FB = {
     messagingSenderId: "292327473022",
     appId: "1:292327473022:web:ad5e59c8b19f111c5e3d2f"
   },
-  vapidKey: "" /* Web Push certificate key (setup step 5) */
+  vapidKey: "BHY8VsJ07rjeWTPFxVmMOS2BipbMUyFzWeT4qdezWoLkjrORDDq6ecdvMqYy3WVZZ5P8K5OevNtiZRCC8MkEAmU"
 };
