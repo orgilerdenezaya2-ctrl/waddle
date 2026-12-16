@@ -416,7 +416,7 @@ const authMsg=e=>({'auth/invalid-credential':'Wrong email or password.','auth/wr
 async function pushOn(){
  if(!WADDLE_FB.vapidKey){toast('Push isn’t set up yet. The push key is still missing.','worried',6000);return}
  try{
-  if(!('Notification' in window)||!('serviceWorker' in navigator)||!(await firebase.messaging.isSupported())){
+  if(!('Notification' in window)||!('serviceWorker' in navigator)||!('PushManager' in window)){
    toast(isIOS&&!standalone?'On iPhone, add Waddle to your Home Screen first, then open it from there.':'This browser can’t show push reminders.','worried',8000);return}
   const perm=await Notification.requestPermission();
   if(perm!=='granted'){toast('Notifications are blocked. Allow them for Waddle in your phone settings.','worried',7000);return}
@@ -431,7 +431,7 @@ async function pushOn(){
 let pushL=false;
 function pushListen(){
  if(pushL||!window.firebase||!firebase.messaging)return;
- firebase.messaging.isSupported().then(async ok=>{if(!ok||Notification.permission!=='granted')return;pushL=true;
+ Promise.resolve('PushManager' in window&&'serviceWorker' in navigator&&'Notification' in window).then(async ok=>{if(!ok||Notification.permission!=='granted')return;pushL=true;
  try{const reg=(await S.swP)||await navigator.serviceWorker.ready;const tok=await firebase.messaging().getToken({vapidKey:WADDLE_FB.vapidKey,serviceWorkerRegistration:reg});if(tok&&S.user){await S.fb.fs.collection('users').doc(S.user.uid).collection('tokens').doc(tok).set({createdAt:Date.now(),ua:navigator.userAgent.slice(0,160)});localStorage.setItem('waddle-push',tok)}}catch(e){}
  firebase.messaging().onMessage(async m=>{const t=(m.notification&&m.notification.title)||(m.data&&m.data.title)||'Waddle',b=(m.notification&&m.notification.body)||(m.data&&m.data.body)||'Reminder';toast(b,'worried',8000);try{const r=(await S.swP)||await navigator.serviceWorker.ready;r.showNotification(t,{body:b,icon:'icon-192.png',tag:'waddle'})}catch(e){}})}).catch(()=>{});
 }
@@ -824,7 +824,7 @@ function vPrefs(){
    <li style="display:block">Finish rate is time logged out of your daily target, capped at 100%.</li>
    <li style="display:block">Productivity score is half finish rate and half task pace toward the deadline.</li>
   </ul></section>
- <p class="mut sm" style="margin-top:20px">Waddle version 8</p>
+ <p class="mut sm" style="margin-top:20px">Waddle version 9</p>
  <section class="card rise" style="--i:5"><h3>Sync</h3><p class="mut" style="margin-top:4px">${window.WADDLE_FB?(S.user?`Signed in as ${esc(S.user.email)}. Your projects sync on every device where you sign in.`:'Not signed in.'):S.mode==='sync'?'Your projects sync with your Claude account on every device where you open this page.':'Saving on this device only. Open this page while signed in to Claude to sync.'}</p>
   ${window.WADDLE_FB&&S.user?`<button class="btn ghost sm" style="margin-top:12px" data-act="signout">Sign out</button>`:''}</section>
  ${window.WADDLE_FB?`<section class="card rise" style="--i:6"><h3>Bring your data from the website</h3><p class="mut sm" style="margin-top:4px">In the Waddle website on Claude, open Look and settings and tap <b>Copy my data</b>. Then paste it here.</p>
