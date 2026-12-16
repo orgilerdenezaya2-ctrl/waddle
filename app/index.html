@@ -397,6 +397,7 @@ async function initFB(){
   S.col=ud.collection('docs');
   const slow=setTimeout(()=>{if(!S.loaded)setSync('Still connecting…',true)},10000);
   S.unsub=S.col.onSnapshot({includeMetadataChanges:true},snap=>onSnap(snap,slow),e=>{clearTimeout(slow);setSync('Offline',true);if(!S.loaded){S.loaded=true;render(true)}toast('Sync stopped. Reload to reconnect.','worried',6000)});
+  S.toks=null;ud.collection('tokens').onSnapshot(q=>{S.toks=q.docs.map(d=>d.id);if(location.hash==='#prefs')render()},()=>{});
   pushListen();
  });
 }
@@ -436,7 +437,7 @@ function pushListen(){
 }
 function pushState(){
  if(!('Notification' in window))return isIOS&&!standalone?'ios':'none';
- if(Notification.permission==='granted'&&(()=>{try{return localStorage.getItem('waddle-push')}catch(e){}})())return 'on';
+ if(Notification.permission==='granted'&&S.toks&&S.toks.includes((()=>{try{return localStorage.getItem('waddle-push')}catch(e){}})()))return 'on';
  if(Notification.permission==='denied')return 'blocked';
  return 'off';
 }
