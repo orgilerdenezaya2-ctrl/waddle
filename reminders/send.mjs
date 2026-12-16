@@ -10,6 +10,7 @@ admin.initializeApp({ credential: admin.credential.cert(sa) });
 const db = admin.firestore();
 const APP_URL = process.env.APP_URL || '';
 const TEST = process.env.TEST === 'true';
+const RESET = process.env.RESET === 'true';
 
 const pad = n => String(n).padStart(2, '0');
 const addD = (s, n) => { const [y, m, d] = s.split('-').map(Number); const t = new Date(Date.UTC(y, m - 1, d + n)); return `${t.getUTCFullYear()}-${pad(t.getUTCMonth() + 1)}-${pad(t.getUTCDate())}`; };
@@ -32,8 +33,19 @@ async function forUser(uref) {
   const u = (await uref.get()).data() || {};
   const tz = u.tz || 'Asia/Ulaanbaatar';
   const { date: td, min } = localNow(tz);
+  if (RESET) {
+    const ps = await uref.collection('docs').orderBy(admin.firestore.FieldPath.documentId()).startAt('p-').endAt('p-\uf8ff').get();
+    for (const d of ps.docs) {
+      const p = d.data(); if (!p || !p.start || !p.deadline) continue;
+      const len = Math.max(0, Math.round((Date.parse(p.deadline) - Date.parse(p.start)) / 864e5));
+      await d.ref.update({ start: td, deadline: addD(td, len) });
+      console.log(`Reset ${p.name}: ${td} to ${addD(td, len)}`);
+    }
+    return;
+  }
   const tokSnap = await uref.collection('tokens').get();
   const tokens = tokSnap.docs.map(d => d.id);
+  console.log(`User has ${tokens.length} device(s). Local time ${td} ${Math.floor(min / 60) % 24}:${pad(min % 60)}`);
   if (!tokens.length) return;
 
   let title = '', body = '';
@@ -77,6 +89,9 @@ async function forUser(uref) {
     }
   }
   if (!title) return;
+  const block = `${td}#${Math.floor(min / 30)}`;
+  if (!TEST && u.lastBlock === block) { console.log('Already sent in this half hour.'); return; }
+  await uref.set({ lastBlock: block, lastSentAt: Date.now() }, { merge: true });
   const res = await admin.messaging().sendEachForMulticast({
     tokens,
     data: { title, body },
@@ -87,7 +102,8 @@ async function forUser(uref) {
   });
   await Promise.all(res.responses.map((r, i) => {
     const code = r.error?.code || '';
-    if (/registration-token-not-registered|invalid-registration-token|invalid-argument/.test(code)) return uref.collection('tokens').doc(tokens[i]).delete();
+    if (code) console.log(`Device ${i + 1} failed: ${code} ${r.error.message || ''}`);
+    if (/registration-token-not-registered|invalid-registration-token/.test(code)) return uref.collection('tokens').doc(tokens[i]).delete();
   }));
   console.log(`Sent to ${res.successCount}/${tokens.length} devices: ${body}`);
 }
