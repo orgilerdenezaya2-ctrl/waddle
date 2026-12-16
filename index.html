@@ -237,6 +237,9 @@ const PAL={
  mesa:{name:'Mesa',sub:'sand, terracotta, cobalt',
   dark:{bg:'#1d1610',surf:'#2c221a',line:'#47382b',ink:'#f0e3c8',mut:'#b9a78a',pri:'#e5825a',acc:'#5b86ff',on:'#1d1610',onacc:'#ffffff'},
   light:{bg:'#efe2c6',surf:'#f9f0de',line:'#dcc9a5',ink:'#2a1c12',mut:'#76624b',pri:'#b4512d',acc:'#1f4fbf',on:'#ffffff',onacc:'#ffffff'}},
+ neon:{name:'Neon',sub:'true black, white, neon blue',
+  dark:{bg:'#000000',surf:'#0c0d12',line:'#262a36',ink:'#ffffff',mut:'#a9afc2',pri:'#22e4ff',acc:'#3d7bff',on:'#000000',onacc:'#ffffff'},
+  light:{bg:'#ffffff',surf:'#f2f5fb',line:'#d5dceb',ink:'#05070d',mut:'#555d70',pri:'#0061ff',acc:'#00b4ff',on:'#ffffff',onacc:'#05070d'}},
  celadon:{name:'Celadon',sub:'indigo, celadon, a touch of gold',
   dark:{bg:'#14133b',surf:'#1e1c50',line:'#33317a',ink:'#eef6ee',mut:'#a9abd0',pri:'#ace1af',acc:'#e8bb3c',on:'#14133b',onacc:'#14133b'},
   light:{bg:'#ecf6ea',surf:'#ffffff',line:'#cfe3cc',ink:'#1d1b52',mut:'#5b5d85',pri:'#2c2a85',acc:'#c99619',on:'#ffffff',onacc:'#1d1b52'}}
@@ -817,7 +820,7 @@ function vPrefs(){
    <li style="display:block">Finish rate is time logged out of your daily target, capped at 100%.</li>
    <li style="display:block">Productivity score is half finish rate and half task pace toward the deadline.</li>
   </ul></section>
- <p class="mut sm" style="margin-top:20px">Waddle version 9</p>
+ <p class="mut sm" style="margin-top:20px">Waddle version 10</p>
  <section class="card rise" style="--i:5"><h3>Sync</h3><p class="mut" style="margin-top:4px">${window.WADDLE_FB?(S.user?`Signed in as ${esc(S.user.email)}. Your projects sync on every device where you sign in.`:'Not signed in.'):S.mode==='sync'?'Your projects sync with your Claude account on every device where you open this page.':'Saving on this device only. Open this page while signed in to Claude to sync.'}</p>
   ${window.WADDLE_FB&&S.user?`<button class="btn ghost sm" style="margin-top:12px" data-act="signout">Sign out</button>`:''}</section>
  ${window.WADDLE_FB?`<section class="card rise" style="--i:6"><h3>Bring your data from the website</h3><p class="mut sm" style="margin-top:4px">In the Waddle website on Claude, open Look and settings and tap <b>Copy my data</b>. Then paste it here.</p>
