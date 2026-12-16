@@ -192,6 +192,10 @@ details.sess[open]{padding-bottom:12px}
 :root[data-shape=sharp] nav.tabs a{font-size:12px}
 @media(min-width:900px){:root[data-shape=sharp] nav.tabs{box-shadow:inset -1px 0 0 var(--line)}:root[data-shape=sharp] nav.tabs a{font-size:15px;border-radius:8px}}
 :root[data-shape=sharp] .ck{border-radius:5px}
+:root[data-mode=dark] .card,:root[data-mode=dark] .tile,:root[data-mode=dark] .fig{box-shadow:0 0 0 1px color-mix(in srgb,var(--pri) 45%,transparent),0 8px 28px -10px color-mix(in srgb,var(--pri) 70%,transparent)}
+:root[data-mode=dark] .btn:not(.ghost):not(.danger){box-shadow:0 0 18px -2px color-mix(in srgb,var(--pri) 75%,transparent)}
+:root[data-mode=dark] .ring .rf{filter:drop-shadow(0 0 5px var(--pri))}
+:root[data-mode=dark] .fig.hl b{color:var(--pri);text-shadow:0 0 14px color-mix(in srgb,var(--pri) 60%,transparent)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -561,8 +565,9 @@ const overlaps=(p,a,b)=>p.start<=b&&p.deadline>=a;
 const isEvening=()=>{const n=new Date(),h=n.getHours()+n.getMinutes()/60;return h>=21.5||h<1};
 
 /* ---------- pieces ---------- */
-function pv(key){const c=(PAL[key]||PAL.glacier)[mode()];return `--bg:${c.bg};--surf:${c.surf};--line:${c.line};--ink:${c.ink};--mut:${c.mut};--pri:${c.pri};--acc:${c.acc};--on:${c.on};--onacc:${c.onacc}`}
-const pcol=(key,r='pri')=>(PAL[key]||PAL.glacier)[mode()][r];
+const POP={glacier:'#6fd0ff',lagoon:'#ff8f3a',orchid:'#f08ad6',bottle:'#ff5537',mesa:'#ff8a5c',celadon:'#e8bb3c',neon:'#22e4ff'};
+function pv(key){if(mode()==='dark'){const c=POP[key]||POP.neon;return `--pri:${c};--on:#000000`}const c=(PAL[key]||PAL.glacier)[mode()];return `--bg:${c.bg};--surf:${c.surf};--line:${c.line};--ink:${c.ink};--mut:${c.mut};--pri:${c.pri};--acc:${c.acc};--on:${c.on};--onacc:${c.onacc}`}
+const pcol=(key,r='pri')=>mode()==='dark'&&r==='pri'?(POP[key]||POP.neon):(PAL[key]||PAL.glacier)[mode()][r];
 function ring(v,size=64,label,fs){
  const r=size/2-(size>90?9:6),c=+(2*Math.PI*r).toFixed(1),sw=size>90?12:8;
  return `<div class="ring" style="width:${size}px;height:${size}px"><svg viewBox="0 0 ${size} ${size}"><circle class="rb" cx="${size/2}" cy="${size/2}" r="${r}" stroke-width="${sw}"/><circle class="rf" cx="${size/2}" cy="${size/2}" r="${r}" stroke-width="${sw}" stroke-dasharray="${c}" stroke-dashoffset="${(c*(1-clamp(v,0,1))).toFixed(1)}" style="--c:${c}" transform="rotate(-90 ${size/2} ${size/2})"/></svg><b style="font-size:${fs||Math.round(size/4.2)}px">${label??pct(v)}</b></div>`;
@@ -840,7 +845,7 @@ function vPrefs(){
    <li style="display:block">Finish rate is time logged out of your daily target, capped at 100%.</li>
    <li style="display:block">Productivity score is half finish rate and half task pace toward the deadline.</li>
   </ul></section>
- <p class="mut sm" style="margin-top:20px">Waddle version 11</p>
+ <p class="mut sm" style="margin-top:20px">Waddle version 12</p>
  <section class="card rise" style="--i:5"><h3>Sync</h3><p class="mut" style="margin-top:4px">${window.WADDLE_FB?(S.user?`Signed in as ${esc(S.user.email)}. Your projects sync on every device where you sign in.`:'Not signed in.'):S.mode==='sync'?'Your projects sync with your Claude account on every device where you open this page.':'Saving on this device only. Open this page while signed in to Claude to sync.'}</p>
   ${window.WADDLE_FB&&S.user?`<button class="btn ghost sm" style="margin-top:12px" data-act="signout">Sign out</button>`:''}</section>
  ${window.WADDLE_FB?`<section class="card rise" style="--i:6"><h3>Bring your data from the website</h3><p class="mut sm" style="margin-top:4px">In the Waddle website on Claude, open Look and settings and tap <b>Copy my data</b>. Then paste it here.</p>
@@ -877,7 +882,7 @@ function draw(el){
 function applyRoot(){
  const st=settings(),c=(PAL[st.palette]||PAL.glacier)[mode()];
  const r=document.documentElement;r.dataset.mode=mode();r.dataset.shape=st.shape==='soft'?'soft':'sharp';
- r.setAttribute('style',pv(st.palette));
+ r.setAttribute('style',(mode()==='dark'?(()=>{const c=(PAL[st.palette]||PAL.glacier).dark;return `--bg:${c.bg};--surf:${c.surf};--line:${c.line};--ink:${c.ink};--mut:${c.mut};--acc:${c.acc};--onacc:${c.onacc};`})():'')+pv(st.palette));
  $('meta[name=theme-color]').content=c.bg;
  $('#brand').innerHTML=peng(30)+'Waddle';
 }
