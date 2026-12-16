@@ -811,7 +811,7 @@ function vPrefs(){
  <section class="card rise" style="--i:2"><h3>Mode</h3><div class="chips" style="margin-top:10px"><button class="chip ${mode()==='dark'?'on':''}" data-act="mode" data-k="dark">Dark</button><button class="chip ${mode()==='light'?'on':''}" data-act="mode" data-k="light">Light</button></div></section>
  <section class="card rise" style="--i:3"><h3>Reminders</h3><p style="margin-top:6px">From 9:30 PM to 1 AM, every 30 minutes, Pip checks which projects aren’t done yet and asks “Did you do the thing?”</p>
   <p style="margin-top:6px">Repeatable projects get a reminder at each slot from 1 PM to 9 PM, and again every 30 minutes if you miss one.</p>
-  ${window.WADDLE_FB?(()=>{const ps=pushState();return ps==='on'?`<p class="note" style="margin-top:10px">${I('check',16)} Push reminders are on for this device.</p>`
+  ${window.WADDLE_FB?(()=>{const ps=pushState();return ps==='on'?`<p class="note" style="margin-top:10px">${I('check',16)} Push reminders are on for this device.</p><button class="btn ghost sm" style="margin-top:10px" data-act="push">Reconnect this phone</button>`
    :ps==='ios'?`<p class="note" style="margin-top:10px">On iPhone: tap the Share button in Safari, choose <b>Add to Home Screen</b>, then open Waddle from your Home Screen and come back here.</p>`
    :ps==='blocked'?`<p class="note" style="margin-top:10px">Notifications are blocked. Allow them for Waddle in your phone or browser settings, then tap below.</p><button class="btn sm" style="margin-top:10px" data-act="push">Try again</button>`
    :ps==='none'?`<p class="note" style="margin-top:10px">This browser can’t show push notifications.</p>`
@@ -824,6 +824,7 @@ function vPrefs(){
    <li style="display:block">Finish rate is time logged out of your daily target, capped at 100%.</li>
    <li style="display:block">Productivity score is half finish rate and half task pace toward the deadline.</li>
   </ul></section>
+ <p class="mut sm" style="margin-top:20px">Waddle version 8</p>
  <section class="card rise" style="--i:5"><h3>Sync</h3><p class="mut" style="margin-top:4px">${window.WADDLE_FB?(S.user?`Signed in as ${esc(S.user.email)}. Your projects sync on every device where you sign in.`:'Not signed in.'):S.mode==='sync'?'Your projects sync with your Claude account on every device where you open this page.':'Saving on this device only. Open this page while signed in to Claude to sync.'}</p>
   ${window.WADDLE_FB&&S.user?`<button class="btn ghost sm" style="margin-top:12px" data-act="signout">Sign out</button>`:''}</section>
  ${window.WADDLE_FB?`<section class="card rise" style="--i:6"><h3>Bring your data from the website</h3><p class="mut sm" style="margin-top:4px">In the Waddle website on Claude, open Look and settings and tap <b>Copy my data</b>. Then paste it here.</p>
