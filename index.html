@@ -429,7 +429,7 @@ async function initFB(){
   if(!u){S.user=null;S.col=null;S.needAuth=true;S.loaded=true;setSync('Signed out',true);render(true);return}
   S.needAuth=false;S.user=u;S.mode='sync';S.loaded=false;render(true);
   const ud=fs.collection('users').doc(u.uid);
-  ud.set({tz:Intl.DateTimeFormat().resolvedOptions().timeZone||'Asia/Ulaanbaatar',seenAt:Date.now()},{merge:true}).catch(()=>{});
+  ud.set({tz:Intl.DateTimeFormat().resolvedOptions().timeZone||'Asia/Ulaanbaatar',seenAt:Date.now(),...(window.WaddleNative?{nativeApp:Date.now()}:{})},{merge:true}).catch(()=>{});
   S.col=ud.collection('docs');
   const slow=setTimeout(()=>{if(!S.loaded)setSync('Still connecting…',true)},10000);
   S.unsub=S.col.onSnapshot({includeMetadataChanges:true},snap=>onSnap(snap,slow),e=>{clearTimeout(slow);setSync('Offline',true);if(!S.loaded){S.loaded=true;render(true)}toast('Sync stopped. Reload to reconnect.','worried',6000)});
@@ -472,6 +472,7 @@ function pushListen(){
  firebase.messaging().onMessage(async m=>{const t=(m.notification&&m.notification.title)||(m.data&&m.data.title)||'Waddle',b=(m.notification&&m.notification.body)||(m.data&&m.data.body)||'Reminder';toast(b,'worried',8000);try{const r=(await S.swP)||await navigator.serviceWorker.ready;r.showNotification(t,{body:b,icon:'icon-192.png',tag:'waddle'})}catch(e){}})}).catch(()=>{});
 }
 function pushState(){
+ if(window.WaddleNative)return 'native';
  if(!('Notification' in window))return isIOS&&!standalone?'ios':'none';
  if(Notification.permission==='granted'&&S.toks&&S.toks.includes((()=>{try{return localStorage.getItem('waddle-push')}catch(e){}})()))return 'on';
  if(Notification.permission==='denied')return 'blocked';
@@ -849,7 +850,7 @@ function vPrefs(){
  <h3 style="margin-top:16px">Layout</h3><div class="chips" style="margin-top:10px"><button class="chip ${st.shape!=='soft'?'on':''}" data-act="shape" data-k="sharp">Sharp</button><button class="chip ${st.shape==='soft'?'on':''}" data-act="shape" data-k="soft">Soft and round</button></div></section>
  <section class="card rise" style="--i:3"><h3>Reminders</h3><p style="margin-top:6px">From 9:30 PM to 1 AM, every 30 minutes, Pip checks which projects aren’t done yet and asks “Did you do the thing?”</p>
   <p style="margin-top:6px">Repeatable projects get a reminder at each slot from 1 PM to 9 PM, and again every 30 minutes if you miss one.</p>
-  ${window.WADDLE_FB?(()=>{const ps=pushState();return ps==='on'?`<p class="note" style="margin-top:10px">${I('check',16)} Push reminders are on for this device.</p><button class="btn ghost sm" style="margin-top:10px" data-act="push">Reconnect this phone</button>`
+  ${window.WADDLE_FB?(()=>{const ps=pushState();return ps==='native'?`<p class="note" style="margin-top:10px">${I('check',16)} Reminders come straight from the Waddle Android app, no Chrome needed.</p><button class="btn ghost sm" style="margin-top:10px" data-act="ntest">Send a test reminder</button><p class="mut sm" style="margin-top:12px">Home-screen widgets: long-press an empty spot on your home screen, tap <b>Widgets</b>, find <b>Waddle</b> and drag <b>Waddle today</b> or <b>Waddle week</b> out.</p>`:ps==='on'?`<p class="note" style="margin-top:10px">${I('check',16)} Push reminders are on for this device.</p><button class="btn ghost sm" style="margin-top:10px" data-act="push">Reconnect this phone</button>`
    :ps==='ios'?`<p class="note" style="margin-top:10px">On iPhone: tap the Share button in Safari, choose <b>Add to Home Screen</b>, then open Waddle from your Home Screen and come back here.</p>`
    :ps==='blocked'?`<p class="note" style="margin-top:10px">Notifications are blocked. Allow them for Waddle in your phone or browser settings, then tap below.</p><button class="btn sm" style="margin-top:10px" data-act="push">Try again</button>`
    :ps==='none'?`<p class="note" style="margin-top:10px">This browser can’t show push notifications.</p>`
@@ -862,7 +863,7 @@ function vPrefs(){
    <li style="display:block">Finish rate is time logged out of your daily target, capped at 100%.</li>
    <li style="display:block">Productivity score is half finish rate and half task pace toward the deadline.</li>
   </ul></section>
- <p class="mut sm" style="margin-top:20px">Waddle version 13</p>
+ <p class="mut sm" style="margin-top:20px">Waddle version 14</p>
  <section class="card rise" style="--i:5"><h3>Sync</h3><p class="mut" style="margin-top:4px">${window.WADDLE_FB?(S.user?`Signed in as ${esc(S.user.email)}. Your projects sync on every device where you sign in.`:'Not signed in.'):S.mode==='sync'?'Your projects sync with your Claude account on every device where you open this page.':'Saving on this device only. Open this page while signed in to Claude to sync.'}</p>
   ${window.WADDLE_FB&&S.user?`<button class="btn ghost sm" style="margin-top:12px" data-act="signout">Sign out</button>`:''}</section>
  ${window.WADDLE_FB?`<section class="card rise" style="--i:6"><h3>Bring your data from the website</h3><p class="mut sm" style="margin-top:4px">In the Waddle website on Claude, open Look and settings and tap <b>Copy my data</b>. Then paste it here.</p>
@@ -962,7 +963,18 @@ function render(force){
  main.innerHTML=v==='project'?vProject(arg):v==='report'?vReport(arg):V[v]();
  if(!S.anim)scrollTo(0,y);
  S.anim=false;
- mountCharts();tick();
+ mountCharts();tick();nativeSync();
+}
+let nsT;
+function nativeSync(){
+ if(!window.WaddleNative||!S.user||!S.loaded)return;
+ clearTimeout(nsT);nsT=setTimeout(()=>{try{
+  const td=today(),ws=wkStart(td);
+  const ps=projects().filter(p=>p.deadline>=td).map(p=>({id:p.id,name:p.name,color:POP[p.palette]||'#22e4ff',kind:isRep(p)?'repeat':'time',target:target(p,td),logged:logged(p.id,td),rest:status(p,td,td)==='rest',restDays:restDays(p,td),start:p.start,deadline:p.deadline,active:inRange(p,td),streak:streak(p,td).cur,
+   week:[...Array(7)].map((_,i)=>{const d=addD(ws,i),st=status(p,d,td);return st==='out'||st==='rest'||st==='future'||(st==='today'&&!logged(p.id,d))?-1:+rate(p,d).toFixed(3)})}));
+  const w=ps.filter(p=>p.active&&!p.rest);
+  WaddleNative.setWidgetData(JSON.stringify({date:td,overall:w.length?w.reduce((s,p)=>s+Math.min(1,p.logged/Math.max(1,p.target)),0)/w.length:0,projects:ps,uid:S.user.uid,apiKey:WADDLE_FB.config.apiKey,projectId:WADDLE_FB.config.projectId,refreshToken:S.user.refreshToken||''}));
+ }catch(e){}},1200);
 }
 document.addEventListener('focusout',()=>setTimeout(()=>{if(S.dirty)render()},50));
 addEventListener('hashchange',()=>{S.anim=true;closeSheet();render(true);scrollTo(0,0)});
@@ -1205,6 +1217,7 @@ document.addEventListener('click',e=>{
  const upd=(pid,fn)=>{const p=getP(pid);if(!p)return;const np=fn({...p,tasks:[...(p.tasks||[])]});delete np._id;put('p-'+pid,np)};
  switch(a){
   case 'close':closeSheet();break;
+  case 'ntest':try{WaddleNative.testNotification();toast('Sent. Check your notifications.')}catch(e){}break;
   case 'wedit':S.wEdit=!S.wEdit;render(true);break;
   case 'wtog':{const h=new Set(settings().hideW||[]),k=b.dataset.k;if(h.has(k))h.delete(k);else h.add(k);put('settings',{...settings(),hideW:[...h]});break}
   case 'push':pushOn();break;

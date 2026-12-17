@@ -1,0 +1,19 @@
+plugins { id 'com.android.application' }
+def vc = (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()
+android {
+  namespace 'io.github.waddlepip'
+  compileSdk 34
+  defaultConfig {
+    applicationId 'io.github.waddlepip'
+    minSdk 24
+    targetSdk 34
+    versionCode vc
+    versionName "1.0.${vc}"
+  }
+  // Sideload signing key. Kept in the repo so every build can update the installed app.
+  signingConfigs {
+    release { storeFile file('waddle.keystore'); storePassword 'waddlepip'; keyAlias 'waddle'; keyPassword 'waddlepip' }
+  }
+  buildTypes { release { minifyEnabled false; signingConfig signingConfigs.release } }
+  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}

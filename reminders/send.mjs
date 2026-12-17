@@ -31,6 +31,7 @@ const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and 
 
 async function forUser(uref) {
   const u = (await uref.get()).data() || {};
+  if (!TEST && !RESET && u.nativeApp && Date.now() - u.nativeApp < 3 * 864e5) { console.log('Android app handles reminders for this user.'); return; }
   const tz = u.tz || 'Asia/Ulaanbaatar';
   const { date: td, min } = localNow(tz);
   if (RESET) {
