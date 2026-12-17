@@ -1,4 +1,3 @@
 <resources>
-  <string name="today_desc">Today\'s rings and streaks</string>
-  <string name="week_desc">Your week, day by day</string>
+  <string name="wdesc">Waddle tracking widget</string>
 </resources>

@@ -12,25 +12,57 @@ import android.widget.RemoteViews;
 
 final class Widgets {
   private Widgets() {}
+  static final Class<?>[] ALL = {
+      TodayWidget.class,
+      WeekWidget.class,
+      RingWidget.class,
+      DoneWidget.class,
+      RingsWidget.class,
+      StreaksWidget.class,
+      BestWidget.class,
+      Heat30Widget.class,
+      TrendWidget.class,
+      WeekMinWidget.class,
+      Weeks8Widget.class,
+      WeekdaysWidget.class,
+      TimeByWidget.class,
+      TasksWidget.class,
+      CountdownWidget.class,
+      NextDeadlineWidget.class,
+      PaceWidget.class,
+      RepsWidget.class,
+      HoursWidget.class,
+      MonthWidget.class,
+      ConsistWidget.class,
+      FloorWidget.class,
+      ScoreWidget.class,
+      FocusWidget.class,
+      NextStepWidget.class
+  };
 
   static void updateAll(Context c) {
     AppWidgetManager m = AppWidgetManager.getInstance(c);
-    for (int id : m.getAppWidgetIds(new ComponentName(c, TodayWidget.class))) update(c, m, id, false);
-    for (int id : m.getAppWidgetIds(new ComponentName(c, WeekWidget.class))) update(c, m, id, true);
+    for (Class<?> k : ALL) {
+      try {
+        String kind = ((BaseWidget) k.getDeclaredConstructor().newInstance()).kind();
+        for (int id : m.getAppWidgetIds(new ComponentName(c, k))) update(c, m, id, kind);
+      } catch (Exception ignored) { }
+    }
   }
 
-  static void update(Context c, AppWidgetManager m, int id, boolean week) {
+  static void update(Context c, AppWidgetManager m, int id, String kind) {
     Bundle o = m.getAppWidgetOptions(id);
     float dens = c.getResources().getDisplayMetrics().density;
-    int wdp = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250);
+    int wdp = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 160);
     int hdp = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 110);
     float s = Math.min(dens, 2.5f);
-    int w = Math.max(200, Math.round(wdp * s)), h = Math.max(120, Math.round(hdp * s));
-    Bitmap b = week ? Render.week(Store.data(c), w, h, s) : Render.today(Store.data(c), w, h, s);
+    int w = Math.max(160, Math.round(wdp * s)), h = Math.max(140, Math.round(hdp * s));
+    Bitmap b = Render2.draw(kind, Store.data(c), w, h, s);
     RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget);
     v.setImageViewBitmap(R.id.img, b);
-    PendingIntent open = PendingIntent.getActivity(c, week ? 2 : 3,
-        new Intent(c, MainActivity.class).putExtra("hash", week ? "week" : "today"),
+    String hash = "week".equals(kind) || "weekmin".equals(kind) ? "week" : "today".equals(kind) || "ring".equals(kind) ? "today" : "widgets";
+    PendingIntent open = PendingIntent.getActivity(c, id,
+        new Intent(c, MainActivity.class).putExtra("hash", hash),
         PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     v.setOnClickPendingIntent(R.id.root, open);
     m.updateAppWidget(id, v);
@@ -38,12 +70,12 @@ final class Widgets {
 }
 
 abstract class BaseWidget extends AppWidgetProvider {
-  abstract boolean week();
+  abstract String kind();
   @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
-    for (int id : ids) Widgets.update(c, m, id, week());
+    for (int id : ids) Widgets.update(c, m, id, kind());
     Store.schedule(c);
   }
   @Override public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, Bundle o) {
-    Widgets.update(c, m, id, week());
+    Widgets.update(c, m, id, kind());
   }
 }

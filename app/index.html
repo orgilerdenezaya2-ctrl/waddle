@@ -870,7 +870,7 @@ function vPrefs(){
    <li style="display:block">Finish rate is time logged out of your daily target, capped at 100%.</li>
    <li style="display:block">Productivity score is half finish rate and half task pace toward the deadline.</li>
   </ul></section>
- <p class="mut sm" style="margin-top:20px">Waddle version 14</p>
+ <p class="mut sm" style="margin-top:20px">Waddle version 15</p>
  <section class="card rise" style="--i:5"><h3>Sync</h3><p class="mut" style="margin-top:4px">${window.WADDLE_FB?(S.user?`Signed in as ${esc(S.user.email)}. Your projects sync on every device where you sign in.`:'Not signed in.'):S.mode==='sync'?'Your projects sync with your Claude account on every device where you open this page.':'Saving on this device only. Open this page while signed in to Claude to sync.'}</p>
   ${window.WADDLE_FB&&S.user?`<button class="btn ghost sm" style="margin-top:12px" data-act="signout">Sign out</button>`:''}</section>
  ${window.WADDLE_FB?`<section class="card rise" style="--i:6"><h3>Bring your data from the website</h3><p class="mut sm" style="margin-top:4px">In the Waddle website on Claude, open Look and settings and tap <b>Copy my data</b>. Then paste it here.</p>
@@ -980,7 +980,30 @@ function nativeSync(){
   const ps=projects().filter(p=>p.deadline>=td).map(p=>({id:p.id,name:p.name,color:POP[p.palette]||'#22e4ff',kind:isRep(p)?'repeat':'time',target:target(p,td),logged:logged(p.id,td),rest:status(p,td,td)==='rest',restDays:restDays(p,td),start:p.start,deadline:p.deadline,active:inRange(p,td),streak:streak(p,td).cur,
    week:[...Array(7)].map((_,i)=>{const d=addD(ws,i),st=status(p,d,td);return st==='out'||st==='rest'||st==='future'||(st==='today'&&!logged(p.id,d))?-1:+rate(p,d).toFixed(3)})}));
   const w=ps.filter(p=>p.active&&!p.rest);
-  WaddleNative.setWidgetData(JSON.stringify({date:td,overall:w.length?w.reduce((s,p)=>s+Math.min(1,p.logged/Math.max(1,p.target)),0)/w.length:0,projects:ps,uid:S.user.uid,apiKey:WADDLE_FB.config.apiKey,projectId:WADDLE_FB.config.projectId,refreshToken:S.user.refreshToken||''}));
+  const all=projects(),tp=all.filter(p=>!isRep(p)),last=n=>[...Array(n)].map((_,i)=>addD(td,i-n+1));
+  const sumR=(a,b,list)=>{let m=0;for(const p of list)for(let d=a;d<=b;d=addD(d,1))m+=logged(p.id,d);return m};
+  const r30=last(30).map(d=>{const r=dayRate(d,td);return r==null?-1:+r.toFixed(3)});
+  const wd7=[0,0,0,0,0,0,0];for(const x of sessions())wd7[wd(x.date)]+=+x.minutes||0;
+  let best=0,bestN='';for(const p of all){const b=streak(p,td).best;if(b>best){best=b;bestN=p.name}}
+  const mA=td.slice(0,8)+'01';
+  let cn=0,cc=0;for(const d of last(30)){const ws2=activeOn(d).filter(p=>!['rest','future','out'].includes(status(p,d,td)));if(!ws2.length||(d===td&&!ws2.some(p=>logged(p.id,d))))continue;cn++;if(ws2.every(p=>['ok','full'].includes(status(p,d,td))))cc++}
+  let fn=0,fc=0;for(let d=ws;d<=td;d=addD(d,1))for(const p of activeOn(d)){const st=status(p,d,td);if(['rest','future','today'].includes(st)&&!(st==='today'&&logged(p.id,d)))continue;fn++;if(st==='ok'||st==='full')fc++}
+  const foc=sessions().filter(x=>x.focus&&x.date>=addD(td,-13));
+  const nx=sessions().filter(x=>x.diary).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0))[0];
+  const C=p=>POP[p.palette]||'#22e4ff';
+  const agg={r30,weekMin:[...Array(7)].map((_,i)=>sumR(addD(ws,i),addD(ws,i),tp)),
+   weeks8:[...Array(8)].map((_,i)=>{const a=addD(ws,(i-7)*7);return {l:String(pd(a).getDate()),v:sumR(a,addD(a,6),tp)}}),
+   weekdays:wd7,best,bestName:bestN,
+   timeBy:tp.map(p=>({name:p.name,color:C(p),v:sumR(p.start,td,[p])})).sort((a,b)=>b.v-a.v),
+   tasks:all.filter(p=>(p.tasks||[]).length).map(p=>{const k=taskStats(p);return {name:p.name,color:C(p),done:k.done,tot:k.tot}}),
+   deadlines:all.filter(p=>p.deadline>=td).sort((a,b)=>a.deadline.localeCompare(b.deadline)).map(p=>({name:p.name,color:C(p),left:diffD(td,p.deadline),tot:diffD(p.start,p.deadline)+1})),
+   pace:activeOn(td).map(p=>({name:p.name,color:C(p),late:pace(p,td).late??null})),
+   totalMin:sessions().reduce((a,x)=>a+(+x.minutes||0),0),sessions:sessions().length,
+   monthMin:sumR(mA,td,tp),monthDays:new Set(sessions().filter(x=>x.date>=mA).map(x=>x.date)).size,monthName:MON[pd(td).getMonth()],
+   consist:[cc,cn],floor:[fc,fn],score:weekData(ws).score,
+   focus:foc.length?+(foc.reduce((a,x)=>a+x.focus,0)/foc.length).toFixed(1):null,
+   next:nx?{text:nx.diary.next||'',name:(getP(nx.pid)||{}).name||'',date:fmtD(nx.date)}:null};
+  WaddleNative.setWidgetData(JSON.stringify({agg,date:td,overall:w.length?w.reduce((s,p)=>s+Math.min(1,p.logged/Math.max(1,p.target)),0)/w.length:0,projects:ps,uid:S.user.uid,apiKey:WADDLE_FB.config.apiKey,projectId:WADDLE_FB.config.projectId,refreshToken:S.user.refreshToken||''}));
  }catch(e){}},1200);
 }
 document.addEventListener('focusout',()=>setTimeout(()=>{if(S.dirty)render()},50));
